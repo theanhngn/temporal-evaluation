@@ -36,4 +36,19 @@ python report.py
 
 [Study](study.py) contains the seed schedule and simulation or training parameters. [Per-seed results](results.csv) and [means and sample SDs](summary.csv) are checked in. The commands regenerate the outputs locally. No API keys or GPU required.
 
-Independent exploratory experiment. Implementation and documentation developed with AI assistance.
+## What accounts for the gap?
+
+![Excess MAE by publication delay and observation noise](delays.png)
+
+At persistence .9 and unit noise, allowing up to four steps of release delay adds .339 MAE even when every released reading is exact. Keeping that delay and waiting until at least event time + 2 for a correction raises the gap to .420. Waiting until +8 raises it to .475. The extra cost depends on how quickly another preliminary observation arrives.
+
+| Forecast origin | Monday event in the ledger | Eligible reading for that event |
+|---|---|---|
+| Monday | Measured | None |
+| Tuesday | In transit | None |
+| Wednesday | First release | Preliminary |
+| Thursday | Revised | Corrected |
+
+The example uses a three-day revision lag. A newer released event takes priority even if an older one just received a correction. Same-time releases resolve to the newest event. Invalid timestamps, duplicate events and delays beyond the configured bound raise an error.
+
+Run `python sensitivity.py` after setup for [1,800 paired configurations and seeds](grid.csv). The sweep shares noise, innovations and uniform release quantiles within seed. It varies persistence, maximum delay, measurement noise and revision lag. Training begins at origin 8 to span the longest delay. The baseline above begins at 7 and uses a separate random stream. Each cell subtracts the final-reading MAE on the same test origins. Colors show mean excess MAE at persistence .9.

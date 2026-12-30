@@ -19,19 +19,23 @@ def ledger(seed, n=2000):
                              target=z[1:]))
 
 
-def asof(d, revisions=True):
-    # For each origin take the newest event already released.
-    i = np.maximum.accumulate(np.where(d.release <= d.t, d.t, -1))
-    for lag in range(1, 5):
-        i = np.maximum(i, np.where(d.release.shift(lag) <= d.t, d.t-lag, -1))
-    if (i[4:] < 0).any():
-        raise ValueError('Release lag exceeds the four-step contract')
-    source = d.iloc[i.clip(min=0)].reset_index(drop=True)
-    use = revisions & (source.revision <= d.t)
-    available = np.where(use, source.revision, source.release)
-    assert (available[4:] <= d.t.iloc[4:]).all()
-    reading = np.where(use, source.final, source['first'])
-    return np.where(i < 0, np.nan, reading)
+def asof(d, revisions=True, max_delay=4):
+    """Dense integer clock starting at zero. Last released event wins ties."""
+    t, release, revision = (d[c].to_numpy() for c in ['t','release','revision'])
+    if not all(np.issubdtype(a.dtype, np.integer) for a in [t, release, revision]):
+        raise ValueError('Use integer timestamps')
+    if not len(t) or not np.array_equal(t, np.arange(len(t))):
+        raise ValueError('Expected consecutive unique event times from zero')
+    if (release < t).any() or (revision < release).any() or (release-t > max_delay).any():
+        raise ValueError('Invalid publication order or delay')
+    latest = np.full(len(t), -1)
+    live = release < len(t)
+    np.maximum.at(latest, release[live], t[live])
+    ix = np.maximum.accumulate(latest)
+    source = ix.clip(min=0)
+    use = revisions & (revision[source] <= t)
+    reading = np.where(use, d.final.to_numpy()[source], d['first'].to_numpy()[source])
+    return np.where(ix < 0, np.nan, reading)
 
 
 def run(seed):

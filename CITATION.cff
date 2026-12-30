@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "Please cite the repository and identify the commit used."
+type: software
+title: "What could the forecaster actually see?"
+authors:
+  - family-names: Nguyen
+    given-names: Anh
+repository-code: "https://github.com/theanhngn/temporal-evaluation"

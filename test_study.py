@@ -20,3 +20,17 @@ class Vintage(unittest.TestCase):
         before = asof(d)
         d.loc[d.revision > 500, 'final'] += 100
         np.testing.assert_equal(before[:501], asof(d)[:501])
+
+    def test_bad_ledger(self):
+        for col, value in [('release', 1), ('revision', 0), ('release', 8), ('t', 1)]:
+            d = ledger(0)
+            d.loc[2, col] = value
+            with self.assertRaises(ValueError):
+                asof(d)
+
+    def test_simultaneous(self):
+        d = ledger(2, 6)
+        d.loc[:2, 'release'] = 2
+        d.loc[:2, 'revision'] = 3
+        self.assertTrue(np.isnan(asof(d)[:2]).all())
+        self.assertEqual(asof(d)[2], d['first'][2])
