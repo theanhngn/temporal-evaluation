@@ -34,3 +34,10 @@ class Vintage(unittest.TestCase):
         d.loc[:2, 'revision'] = 3
         self.assertTrue(np.isnan(asof(d)[:2]).all())
         self.assertEqual(asof(d)[2], d['first'][2])
+
+    def test_target_information(self):
+        d = ledger(2)
+        np.testing.assert_array_equal(d.target[:-1], d.final[1:])
+        before = asof(d)
+        d['target'] = 0
+        np.testing.assert_equal(before, asof(d))

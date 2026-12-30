@@ -1,6 +1,8 @@
-# What could the forecaster actually see?
+# How much does a late sensor reading cost?
 
 A reading belongs to Monday, arrives on Wednesday and is corrected on Thursday. A chronological train/test split can still give Monday's forecaster the Thursday value.
+
+**Information available to the model.** Every regression uses one sensor feature. Targets enter fitting and evaluation only. Yesterday’s target equals today’s exact state in this simulation. If lagged targets were allowed as predictors, the model could bypass the sensor delay entirely. The comparison isolates the sensor publication rule.
 
 **Hypothesis.** Keeping the test dates fixed and enforcing publication times will increase one-step mean absolute error (MAE). Here the increase is 0.418, about 52% relative to a chronological split with final readings.
 
@@ -23,19 +25,6 @@ For each origin, select the newest event already released, then check whether it
 
 The shuffled reference changes both chronology and sample composition. The cleaner comparison is between the second and last rows. The four-step lag illustrates the cost of waiting for certainty. Effects depend on persistence, noise and the assumed release process. This is a simulation with immediate target feedback, independent of any operational dataset.
 
-## Reproduce on CPU
-
-From the repository root with Python 3.12 in a fresh virtual environment:
-
-```bash
-python -m pip install -r requirements.txt
-python -m unittest
-python study.py
-python report.py
-```
-
-[Study](study.py) contains the seed schedule and simulation or training parameters. [Per-seed results](results.csv) and [means and sample SDs](summary.csv) are checked in. The commands regenerate the outputs locally. No API keys or GPU required.
-
 ## What accounts for the gap?
 
 ![Excess MAE by publication delay and observation noise](delays.png)
@@ -52,3 +41,17 @@ At persistence .9 and unit noise, allowing up to four steps of release delay add
 The example uses a three-day revision lag. A newer released event takes priority even if an older one just received a correction. Same-time releases resolve to the newest event. Invalid timestamps, duplicate events and delays beyond the configured bound raise an error.
 
 Run `python sensitivity.py` after setup for [1,800 paired configurations and seeds](grid.csv). The sweep shares noise, innovations and uniform release quantiles within seed. It varies persistence, maximum delay, measurement noise and revision lag. Training begins at origin 8 to span the longest delay. The baseline above begins at 7 and uses a separate random stream. Each cell subtracts the final-reading MAE on the same test origins. Colors show mean excess MAE at persistence .9.
+
+## Reproduce on CPU
+
+From the repository root with Python 3.12 in a fresh virtual environment:
+
+```bash
+python -m pip install -r requirements.txt
+python -m unittest
+python study.py
+python report.py
+python sensitivity.py
+```
+
+[Study](study.py) contains the seed schedule and simulation or training parameters. [Per-seed results](results.csv) and [means and sample SDs](summary.csv) are checked in. The commands regenerate the outputs locally. No API keys or GPU required.
