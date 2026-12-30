@@ -6,6 +6,9 @@ jobs:
   cpu:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,3 +20,14 @@ jobs:
       - run: python -m unittest
       - run: python study.py
       - run: python report.py
+      - run: python sensitivity.py
+      - name: Compare regenerated tables to the submitted snapshot
+        run: |
+          python - <<'PY'
+          import io, subprocess
+          import pandas as pd
+          for file in 'results.csv grid.csv'.split():
+              saved = subprocess.check_output(['git', 'show', 'HEAD:' + file])
+              pd.testing.assert_frame_equal(pd.read_csv(io.BytesIO(saved)), pd.read_csv(file),
+                                            rtol=1e-7, atol=1e-9)
+          PY
